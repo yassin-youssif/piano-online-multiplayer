@@ -1,0 +1,17 @@
+.white_note
+{
+    background-color: rgb(177, 177, 177);
+    width: 0.5%;
+    height: 10%;
+    position: relative;
+}
+
+.black_note
+{
+    background-color: rgb(26, 26, 26);
+    width: 0.3%;
+    height: 6%;
+    position: absolute;
+    top: -40%;
+    right: 90%;
+}
