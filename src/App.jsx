@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import './App.css'
 import { playNoteFromData } from "./utils/midi_handler.js"
+import { PianoDesign } from "./components/piano-design.jsx"
 
 
 let midi = null;
@@ -24,16 +25,19 @@ function App() {
     }, []);
 
 
-    
+
 
     if (midi !== null)
     {
-        const midiInputs = midi.inputs;
-        const midiOutputs = midi.outputs;
+        let midiInputs = midi.inputs;
+        let midiOutputs = midi.outputs;
 
         midiInputs.forEach((port) => {
             port.onmidimessage = (message) => {
-                playNoteFromData(message.data);
+
+                if (message.data[0] === 144 || message.data[0] === 128 || message.data[0] === 176) {
+                    playNoteFromData(message.data);
+                }
             };
 
         });
@@ -41,6 +45,8 @@ function App() {
 
     return (
         <>
+
+            <PianoDesign />
 
         </>
     )

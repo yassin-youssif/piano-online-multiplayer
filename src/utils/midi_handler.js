@@ -1,6 +1,6 @@
 import * as Tone from "tone"
 
-export const isSustained = false;
+export let isSustained = false;
 
 const piano_sample = new Tone.Sampler({
     urls: {
@@ -47,7 +47,12 @@ for (let i=-1; i<9; i++) {
 }
 keyMap.push("C9", "Db9", "D9", "Eb9", "E9", "F9", "Gb9", "G9");
 
+export const keyMap88Key = keyMap.slice(21, 109);
+
+let noteSustainQueue = [];
+
 export function playNoteFromData(note_data, transpose=0) {
+
 
     if (note_data[0] === 144) {
 
@@ -58,7 +63,23 @@ export function playNoteFromData(note_data, transpose=0) {
 
     if (note_data[0] === 128) {
         Tone.loaded().then(() => {
-            piano_sample.triggerRelease(keyMap[note_data[1]+transpose], undefined, Tone.now(), note_data[2]/127);
+            if (!isSustained) {
+                piano_sample.triggerRelease(keyMap[note_data[1]+transpose], undefined, Tone.now(), note_data[2]/127);
+            } else {
+                noteSustainQueue.push(keyMap[note_data[1]+transpose]);
+            }
+        
         });
+    }
+
+    if (note_data[0] === 176) {
+        if (note_data[2] === 127) {
+            isSustained = true;
+        } else {
+            isSustained = false;
+            piano_sample.triggerRelease(noteSustainQueue, undefined, Tone.now(), note_data[2]/127);
+            noteSustainQueue = [];
+        }
+
     }
 }
