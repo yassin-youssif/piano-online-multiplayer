@@ -8,11 +8,16 @@
     justify-content: center;
     align-items: flex-end;
     color: black;
-    border: 1px solid black;
+    border-right: 1px solid rgb(121, 121, 121);
     text-align: center;
     padding: 0;
     box-sizing: border-box; 
     font-size: 1rem;
+}
+
+.white_note:active:not(:has(.black_note:active))
+{
+    background-color: rgb(200, 200, 200);
 }
 
 .black_note
@@ -33,6 +38,12 @@
     font-size: 0.8rem;
 }
 
+.black_note:active
+{
+    background-color: rgb(100, 100, 100);
+}
+
+
 .piano_container
 {
     width: 100%;
@@ -43,4 +54,6 @@
     justify-content: center;
     align-items: center;
     padding: 0;
+    margin: 0;
+
 }

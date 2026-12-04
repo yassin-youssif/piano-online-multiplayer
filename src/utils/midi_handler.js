@@ -39,7 +39,7 @@ const piano_sample = new Tone.Sampler({
 }).toDestination();
 
 const octaveMap = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
-const keyMap =[];
+const keyMap = [];
 for (let i=-1; i<9; i++) {
     for (let j=0; j<octaveMap.length; j++) {
         keyMap.push(`${octaveMap[j]}${i}`);
@@ -68,7 +68,6 @@ export function playNoteFromData(note_data, transpose=0) {
             } else {
                 noteSustainQueue.push(keyMap[note_data[1]+transpose]);
             }
-        
         });
     }
 
