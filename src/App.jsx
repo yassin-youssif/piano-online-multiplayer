@@ -9,7 +9,6 @@ function App() {
     const [midi, setMidi] = useState(null);
     const [transpose, setTranspose] = useState(0);
     const [volume, setVolume] = useState(110);
-    const [lastKey, setLastKey] = useState("None");
 
     const activeNotes = useRef(new Map());
     const settingsRef = useRef({volume, transpose});
@@ -19,6 +18,11 @@ function App() {
     const qwertyMap = ["1", "!", "2", "@", "3", "4", "$", "5", "%","6", "^", "7", "8", "*", "9", "(", "0", "q", "Q", "w", "W", "e", "E", "r", "t", "T", "y", "Y", "u", "i", "I", "o", "O", "p", "P", "a", "s", "S", "d", "D", "f", "g", "G", "h", "H", "j", "J", "k", "l", "L", "z", "Z", "x", "c", "C", "v", "V", "b", "B", "n", "m"];
     const qwertyBoverrideMap = ["&", "R", "A", "K", "N"];
     const qwertyEoverrideMap = ["#", ")", "U", "F", "X"];
+
+    const [room] = useState("Lobby");
+    const wsRef = useRef(null);
+
+    const [chatMessages, setChatMessages] = useState([]);
     
     useEffect(() => {
 
@@ -45,18 +49,30 @@ function App() {
 
         function handleKeyDown(event) {
             if (event.repeat || activeNotes.current.has(event.code)) return;
+            if (document.querySelector("input") == document.activeElement) return;
             const baseNote = getBaseNote(event.key);
             if (baseNote !== null) {
                 const {volume, transpose} = settingsRef.current;
+
                 activeNotes.current.set(event.code, {baseNote, transpose});
                 playNoteFromData([144, baseNote, volume], transpose);
+
+                    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+                        wsRef.current.send(JSON.stringify({type: "note", data: [144, baseNote, volume]}));
+                    }
             }
         }
 
         function handleKeyUp(event) {
+            if (document.querySelector("input") == document.activeElement) return;
             const active = activeNotes.current.get(event.code);
             if (active) {
                 playNoteFromData([128, active.baseNote, 64], active.transpose);
+
+                    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+                        wsRef.current.send(JSON.stringify({type: "note", data: [128, active.baseNote, 64]}));
+                    }
+
                 activeNotes.current.delete(event.code);
             }
         }
@@ -78,10 +94,36 @@ function App() {
             port.onmidimessage = (message) => {
                 if (message.data[0] === 144 || message.data[0] === 128 || message.data[0] === 176) {
                     playNoteFromData(message.data, transpose);
+
+                    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+                        wsRef.current.send(JSON.stringify({type: "note", data: Array.from(message.data)}));
+                    }
                 }
             };
         });
     }, [midi, transpose]);
+
+
+    
+
+    useEffect(() => {
+        
+        const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+        const ws = new WebSocket(`${protocol}//${window.location.host}/ws?room=${encodeURIComponent(room)}`);
+        wsRef.current = ws;
+
+        ws.onmessage = (event) => {
+            const data = JSON.parse(event.data);
+            if (data.type === "note") {
+                playNoteFromData(new Uint8Array(data.data), settingsRef.current.transpose);
+            }
+        };
+
+        return () => {
+            ws.close();
+        };
+
+    }, [room]);
 
 
     
@@ -114,11 +156,25 @@ function App() {
                             </div>
                         </div>
                     </div>
+
+                    <div id="chat_container">
+
+                        <div className="chat_messages">
+
+                        </div>
+
+                        <div className="chat_input_container">
+                            <input type="text" placeholder="Type a message..." />
+                            <button className="send_button" onClick={() => document.querySelector("input").value = ""}>Send</button>
+                        </div>
+
+
+                    </div>
                 </div>
                 
 
                 <div className="main_content">
-                    <PianoDesign volume={volume} transpose={transpose} />
+                    <PianoDesign volume={volume} transpose={transpose} wsRef={wsRef} />
                 </div>
 
             </div>

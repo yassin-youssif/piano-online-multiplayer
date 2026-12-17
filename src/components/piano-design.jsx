@@ -3,7 +3,7 @@ import { keyMap88Key } from "../utils/midi_handler.js"
 import { playNoteFromData } from "../utils/midi_handler.js"
 import { useRef } from 'react';
 
-export function PianoDesign({volume, transpose}) {
+export function PianoDesign({volume, transpose, wsRef}) {
 
     const activeMouseNote = useRef(null);
 
@@ -16,6 +16,10 @@ export function PianoDesign({volume, transpose}) {
 
         activeMouseNote.current = {baseNote, transpose};
         playNoteFromData([144, baseNote, volume], transpose);
+
+        if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+            wsRef.current.send(JSON.stringify({type: "note", data: [144, baseNote, volume]}));
+        }
     }
 
     function stopNote(e) {
@@ -23,6 +27,11 @@ export function PianoDesign({volume, transpose}) {
         if (activeMouseNote.current) {
             const {baseNote, transpose: playedTranspose} = activeMouseNote.current;
             playNoteFromData([128, baseNote, 64], playedTranspose);
+
+            if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+                wsRef.current.send(JSON.stringify({type: "note", data: [128, baseNote, 64]}));
+            }
+
             activeMouseNote.current = null;
         }
     }

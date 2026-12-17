@@ -1,0 +1,29 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "piano-online-multiplayer-website",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-08",
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "directory": "./dist"
+  },
+
+
+  "durable_objects": {
+      "bindings": [
+        {
+          "name": "MY_DURABLE_OBJECT",
+          "class_name": "MyDurableObject"
+        }
+      ]
+    },
+    "migrations": [
+      {
+        "tag": "v1",
+        "new_sqlite_classes": ["MyDurableObject"]
+      }
+    ]
+}
