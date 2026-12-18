@@ -4,6 +4,7 @@ html
     padding: 0px !important;
     height: 100vh;
     width: 100vw;
+    scrollbar-color: rgba(0, 0, 0, 0.5) rgba(0, 0, 0, 0);
 }
 
 body
@@ -142,7 +143,7 @@ footer h1
 
 .chat_messages
 {
-    width: 100%;
+    width: 90%;
     height: 75vh;
     overflow-y: auto;
 

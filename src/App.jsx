@@ -23,6 +23,8 @@ function App() {
     const wsRef = useRef(null);
 
     const [chatMessages, setChatMessages] = useState([]);
+    const [isConnected, setIsConnected] = useState(false);
+    const [userName, setUserName] = useState("Anonymous"); //might add a feature later to change it
     
     useEffect(() => {
 
@@ -34,7 +36,12 @@ function App() {
             console.log("Could not access your MIDI devices. " + message);
         }  
 
-        navigator.requestMIDIAccess().then(onMIDISuccess, onMIDIFailure);
+        if (navigator.requestMIDIAccess) {
+            navigator.requestMIDIAccess().then(onMIDISuccess, onMIDIFailure);
+        } else {
+            alert("MIDI input is not supported in this browser.");
+        }
+
 
     }, []);
 
@@ -116,7 +123,21 @@ function App() {
             const data = JSON.parse(event.data);
             if (data.type === "note") {
                 playNoteFromData(new Uint8Array(data.data), settingsRef.current.transpose);
+            } else if (data.type === "chat") {
+
+                setChatMessages(prev => {
+                    const newMessage = `${data.userName}: ${data.data}`;
+                    return prev.length >= 100 ? [...prev.slice(1), newMessage] : [...prev, newMessage];
+                });
             }
+        };
+
+        ws.onopen = () => {
+            setIsConnected(true);
+        };
+
+        ws.onclose = () => {
+            setIsConnected(false);
         };
 
         return () => {
@@ -160,12 +181,34 @@ function App() {
                     <div id="chat_container">
 
                         <div className="chat_messages">
+                            {isConnected ? (
 
+                                chatMessages.map((message, index) => (
+                                    <p key={index}>{message}</p>
+                                ))
+                            ) : (
+                                <p>Disconnected from server. Please refresh the page.</p>
+                            )}
                         </div>
 
                         <div className="chat_input_container">
-                            <input type="text" placeholder="Type a message..." />
-                            <button className="send_button" onClick={() => document.querySelector("input").value = ""}>Send</button>
+                            <input type="text" placeholder="Type a message..." onKeyDown={(e) => {if (e.key === "Enter") document.querySelector(".send_button").click();}} />
+                            <button className="send_button" onClick={() => {
+                                const message = document.querySelector("input").value.trim();
+                                if (message === "") return;
+
+                                setChatMessages(prev => {
+                                    const newMessage = `${userName}: ${message}`;
+                                    return prev.length >= 100 ? [...prev.slice(1), newMessage] : [...prev, newMessage];
+                                });
+
+                                document.querySelector("input").value = "";
+
+                                if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+                                    wsRef.current.send(JSON.stringify({ type: "chat", data: message, userName: userName }));
+                                }
+
+                            }}>Send</button>
                         </div>
 
 
